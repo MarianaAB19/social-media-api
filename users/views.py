@@ -1,3 +1,59 @@
-from django.shortcuts import render
+from django.contrib.auth import get_user_model
+from django.db.models import Count
+from django.shortcuts import get_object_or_404
+from rest_framework import generics
+from rest_framework.permissions import IsAuthenticated
+from users.serializers import UserSerializer, UserPublicSerializer
 
-# Create your views here.
+
+class CreateUserView(generics.CreateAPIView):
+    serializer_class = UserSerializer
+
+
+class ManageUserView(generics.RetrieveUpdateAPIView):
+    serializer_class = UserSerializer
+    permission_classes = (IsAuthenticated,)
+
+    def get_object(self):
+        return self.request.user
+
+
+class UserFollowersListView(generics.ListAPIView):
+    serializer_class = UserPublicSerializer
+
+    def get_queryset(self):
+        user = get_object_or_404(get_user_model(), username=self.kwargs["username"])
+        queryset = get_user_model().objects.filter(following__following=user).prefetch_related("followers").annotate(
+            followers_count=Count("followers"),
+            following_count=Count("following"),
+        )
+        return queryset
+
+
+class UserFollowingListView(generics.ListAPIView):
+    serializer_class = UserPublicSerializer
+
+    def get_queryset(self):
+        user = get_object_or_404(get_user_model(), username=self.kwargs["username"])
+        queryset = get_user_model().objects.filter(followers__follower=user).prefetch_related("followers").annotate(
+            followers_count=Count("followers"),
+            following_count=Count("following"),
+        )
+        return queryset
+
+
+class UserSearchView(generics.ListAPIView):
+    serializer_class = UserPublicSerializer
+
+    def get_queryset(self):
+        username = self.request.query_params.get("username")
+
+        queryset = get_user_model().objects.prefetch_related("followers").annotate(
+            followers_count=Count("followers"),
+            following_count=Count("following"),
+        )
+
+        if username:
+            queryset = queryset.filter(username__icontains=username)
+
+        return queryset
