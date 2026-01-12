@@ -1,8 +1,12 @@
 from django.contrib.auth import get_user_model
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
-from rest_framework import generics
+from kombu.asynchronous.http import Response
+from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.views import APIView
+
+from users.models import Follow
 from users.serializers import UserSerializer, UserPublicSerializer
 
 
@@ -57,3 +61,33 @@ class UserSearchView(generics.ListAPIView):
             queryset = queryset.filter(username__icontains=username)
 
         return queryset
+
+
+class FollowUnfollow(APIView):
+    permission_classes = [IsAuthenticated,]
+
+    def post(self, request, username):
+        user_to_follow = get_object_or_404(get_user_model(), username=username)
+
+        if user_to_follow == request.user:
+            return Response(
+                {"detail": "You cannot follow yourself"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        follow, created = Follow.objects.get_or_create(
+            follower=request.user,
+            following=user_to_follow,
+        )
+
+        if not created:
+            follow.delete()
+            return Response(
+                {"detail": "Unfollowed"},
+                status=status.HTTP_200_OK
+            )
+
+        return Response(
+            {"detail": "Followed"},
+            status=status.HTTP_201_CREATED
+        )
