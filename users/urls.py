@@ -6,6 +6,7 @@ from users.views import (
     UserFollowingListView,
     UserSearchView,
     FollowUnfollow,
+    ProfileView,
 )
 
 
@@ -18,4 +19,5 @@ urlpatterns = [
     path("<str:username>/following/", UserFollowingListView.as_view(), name="following"),
     path("search/", UserSearchView.as_view(), name="search"),
     path("<str:username>/follow", FollowUnfollow.as_view(), name="follow-unfollow"),
+    path("profile/", ProfileView.as_view(), name="profile"),
 ]

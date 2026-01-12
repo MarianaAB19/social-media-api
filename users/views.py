@@ -6,8 +6,8 @@ from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
-from users.models import Follow
-from users.serializers import UserSerializer, UserPublicSerializer
+from users.models import Follow, Profile
+from users.serializers import UserSerializer, UserPublicSerializer, ProfileSerializer
 
 
 class CreateUserView(generics.CreateAPIView):
@@ -91,3 +91,12 @@ class FollowUnfollow(APIView):
             {"detail": "Followed"},
             status=status.HTTP_201_CREATED
         )
+
+
+class ProfileView(generics.RetrieveUpdateAPIView):
+    serializer_class = ProfileSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_object(self):
+        profile, _ = Profile.objects.get_or_create(user=self.request.user)
+        return profile
