@@ -2,6 +2,8 @@ from django.contrib.auth import get_user_model
 from django.template.context_processors import request
 from rest_framework import serializers
 
+from users.models import Profile
+
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -42,3 +44,12 @@ class UserPublicSerializer(serializers.ModelSerializer):
         if not request or not request.user.is_authenticated:
             return False
         return obj.followers.filter(follower=request.user).exists()
+
+
+class ProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Profile
+        fields = (
+            "profile_picture",
+            "bio",
+        )
